@@ -1,5 +1,7 @@
 # 宁波 ADS-B 飞机地图
 
+OpenADSB 的地图前端基于 [tar1090](https://github.com/wiedehopf/tar1090) 二次开发，使用 [Dump1090 for Windows](https://github.com/gvanem/Dump1090) 接收并解码 1090 MHz ADS-B 报文。
+
 在 Windows 上用 RTL-SDR 接收 1090 MHz ADS-B 报文，并在浏览器里查看本机接收的飞机。地图支持中文界面、接收状态、历史报文按时间查询、接收启停，以及在线航班分色显示。
 
 ## 安装和启动
@@ -18,6 +20,8 @@
 - 橙色标记来自 [adsb.lol](https://github.com/adsblol/api) 公共接口。按航司呼号筛选鄞州周边 100 海里内的近期目标，公网覆盖取决于社区接收站。
 - 历史窗口只查询本机记录器启动后保存的原始报文，可选择时间范围。报文库保存在本机 `runtime/adsb-history.sqlite`。
 
-## 上游项目
+## 上游项目与许可证
 
-接收和解码来自 [Dump1090 for Windows](https://github.com/gvanem/Dump1090)，地图来自 [tar1090](https://github.com/wiedehopf/tar1090)。安装脚本从上游取得运行文件，原始网页在本地留存，以便重建中文界面。地图数据和在线航班各自沿用来源的使用条款。
+- **地图前端**基于 Matthias Wirth（wiedehopf）维护的 tar1090。本项目增加了中文界面、本机接收状态、历史报文查询、接收控制、在线航班分色及失联倒计时。tar1090 按 **GPL v2 或更高版本**授权。再分发修改后的 tar1090 前端时，须保留上游版权和许可证声明，注明修改，并按 GPL 条款提供对应源码。 [tar1090 许可证](https://github.com/wiedehopf/tar1090/blob/master/LICENSE)
+- **接收和解码**使用 Dump1090 for Windows。该项目的根许可证为 **MIT**。其发行包内的第三方组件各自沿用原许可证，tar1090 前端适用其 GPL 条款。 [Dump1090 for Windows 许可证](https://github.com/gvanem/Dump1090/blob/main/LICENSE)
+- 安装脚本从上游取得运行文件，在本机保留原始网页以便重建中文界面。底图和在线航班数据各自沿用来源的使用条款。
