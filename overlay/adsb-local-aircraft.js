@@ -71,32 +71,27 @@
     function flagBadge(code) {
         if (flagBadges.has(code)) return flagBadges.get(code);
         const canvas = document.createElement('canvas');
-        canvas.width = 100;
-        canvas.height = 48;
+        canvas.width = 68;
+        canvas.height = 50;
         const context = canvas.getContext('2d');
         context.scale(2, 2);
-        context.beginPath();
-        context.roundRect(1, 1, 48, 22, 4);
-        context.fillStyle = '#132337';
-        context.fill();
-        context.strokeStyle = '#e6eef8';
-        context.lineWidth = 1;
-        context.stroke();
-        context.fillStyle = '#f8fbff';
-        context.font = 'bold 10px system-ui, sans-serif';
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.fillText(code, 39, 12);
         flagBadges.set(code, canvas);
 
         const image = new Image();
         image.src = `flags/3x2/${code}.svg`;
         image.decode().then(() => {
+            context.beginPath();
+            context.roundRect(1, 1, 32, 23, 4);
+            context.fillStyle = '#132337';
+            context.fill();
+            context.strokeStyle = '#e6eef8';
+            context.lineWidth = 1;
+            context.stroke();
             context.imageSmoothingQuality = 'high';
-            context.drawImage(image, 4, 4, 24, 16);
+            context.drawImage(image, 3.5, 3.5, 27, 18);
             if (typeof OLMap !== 'undefined') OLMap?.render();
         }).catch(() => {
-            // The registration code stays legible if the flag file cannot load.
+            // Leave the badge transparent if the flag file cannot load.
         });
         return canvas;
     }
@@ -110,7 +105,7 @@
             image: new ol.style.Icon({
                 img: flagBadge(countryCode.toUpperCase()),
                 scale: .5,
-                displacement: [-offset - 5, offset + 5],
+                displacement: [-offset - 1, offset + 5],
                 rotateWithView: false,
                 opacity,
                 declutterMode: 'declutter',
