@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADS-B 接收控制</title>
+<style>
+  :root { color-scheme: dark; }
+  body { background: #091320; color: #f4f8fd; font: 16px/1.6 system-ui, "Microsoft YaHei UI", sans-serif; margin: 0; }
+  main { box-sizing: border-box; width: min(620px, calc(100% - 28px)); margin: 10vh auto; padding: clamp(18px, 4vw, 30px); background: #111d2c; border: 1px solid #395069; border-radius: 15px; box-shadow: 0 16px 50px #0005; }
+  h1 { margin: 0 0 12px; font-size: 25px; }
+  nav { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+  button, a { font: inherit; }
+  button { padding: 8px 14px; border-radius: 8px; border: 1px solid #55758a; background: #244a68; color: #f4f8fd; cursor: pointer; }
+  button[data-action="stop"] { background: #432934; border-color: #926270; }
+  button:disabled { opacity: .55; cursor: default; }
+  a, a:visited { color: #8ac9ff; }
+  :focus-visible { outline: 2px solid #8ac9ff; outline-offset: 3px; }
+  #status { display: inline-block; margin: 0; padding: 4px 10px; border-radius: 999px; background: #1b2c40; color: #bed0e3; font-weight: 700; }
+  #status[data-running="true"] { background: #173d34; color: #8ff5c5; }
+  #detail, .hint { color: #bed0e3; }
+</style>
+<main>
+  <h1>ADS-B 接收控制</h1>
+  <p id="status" role="status">正在检查接收程序…</p>
+  <p id="detail"></p>
+  <nav aria-label="控制接收程序">
+    <button type="button" data-action="start">启动接收</button>
+    <button type="button" data-action="restart">重启接收</button>
+    <button type="button" data-action="stop">停止接收</button>
+  </nav>
+  <a href="http://127.0.0.1:8080/index.html" target="_blank" rel="noopener">打开飞机地图</a>
+  <p class="hint">启动前请关闭占用接收棒的 SDR++。停止接收后，这个控制页仍可使用。</p>
+</main>
+<script>
+  const status = document.getElementById('status');
+  const detail = document.getElementById('detail');
+  const buttons = [...document.querySelectorAll('[data-action]')];
+  let busy = false;
+  let operation = 0;
+
+  function show(data) {
+    status.dataset.running = data.running;
+    status.textContent = data.running ? '接收程序正在运行' : '接收程序已停止';
+    detail.textContent = data.running
+      ? (data.connected ? '记录器已连接。有没有新报文，可在飞机地图右下角查看。' : '正在等待记录器连接。')
+      : '点击「启动接收」即可重新开启监听。';
+    buttons.forEach(button => {
+      button.disabled = busy || (button.dataset.action === 'start' ? data.running : !data.running);
+    });
+  }
+
+  async function request(path, method = 'GET') {
+    const response = await fetch(path, {method, cache: 'no-store'});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || '控制服务不可用。');
+    return data;
+  }
+
+  async function refresh() {
+    if (busy) return;
+    const sequence = operation;
+    try {
+      const data = await request('/control/status');
+      if (sequence === operation) show(data);
+    } catch {
+      if (sequence === operation) status.textContent = '无法连接本机控制服务';
+    }
+  }
+
+  buttons.forEach(button => {
+    button.onclick = async () => {
+      busy = true;
+      operation++;
+      buttons.forEach(control => { control.disabled = true; });
+      detail.textContent = '正在执行…';
+      try {
+        const data = await request('/control/' + button.dataset.action, 'POST');
+        busy = false;
+        show(data);
+      } catch (error) {
+        busy = false;
+        detail.textContent = error.message;
+      }
+    };
+  });
+  refresh();
+  setInterval(refresh, 6000);
+</script>
+</html>

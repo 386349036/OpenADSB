@@ -1,0 +1,151 @@
+:root {
+    --adsb-panel: #111d2c;
+    --adsb-raised: #1b2c40;
+    --adsb-line: #395069;
+    --adsb-text: #f4f8fd;
+    --adsb-muted: #bed0e3;
+    --adsb-blue: #8ac9ff;
+    --adsb-green: #8ff5c5;
+    --adsb-orange: #ffc490;
+    --adsb-red: #ffb4bc;
+    --adsb-font: system-ui, "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+}
+
+#adsb-status, #adsb-history-dialog {
+    box-sizing: border-box;
+    background: var(--adsb-panel);
+    color: var(--adsb-text);
+    border: 1px solid var(--adsb-line);
+    font: 14px/1.55 var(--adsb-font);
+    color-scheme: dark;
+    box-shadow: 0 12px 32px #09122070;
+}
+
+#adsb-status {
+    position: absolute;
+    right: 12px;
+    bottom: 58px;
+    z-index: 10;
+    width: min(364px, calc(100% - 24px));
+    border-radius: 14px;
+    max-height: max(90px, calc(100% - 116px));
+    overflow: auto;
+}
+
+#adsb-status summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 11px 12px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 700;
+    list-style: none;
+}
+#adsb-status summary::-webkit-details-marker { display: none; }
+#adsb-status summary::after { content: "▸"; margin-left: auto; color: var(--adsb-muted); }
+#adsb-status[open] summary::after { content: "▾"; }
+#adsb-status[open] summary { border-bottom: 1px solid var(--adsb-line); }
+.adsb-radar {
+    display: inline-block;
+    flex: 0 0 30px;
+    height: 30px;
+    border: 1px solid #355869;
+    border-radius: 9px;
+    background: #182f3b url("images/adsb-radar.png") center / 25px 25px no-repeat;
+}
+#adsb-status-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #3a3021;
+    color: #ffe0a6;
+    font-size: 12px;
+    line-height: 1.4;
+}
+#adsb-status-state::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+#adsb-status[data-state="receiving"] #adsb-status-state { background: #173d34; color: var(--adsb-green); }
+#adsb-status[data-state="offline"] #adsb-status-state { background: #4a2632; color: var(--adsb-red); }
+#adsb-status[data-state="receiving"] #adsb-status-state::before {
+    animation: adsb-receive-pulse 2s ease-out infinite;
+}
+@keyframes adsb-receive-pulse {
+    0% { box-shadow: 0 0 0 0 #8ff5c580; }
+    75%, 100% { box-shadow: 0 0 0 5px #8ff5c500; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #adsb-status[data-state="receiving"] #adsb-status-state::before { animation: none; }
+}
+
+.adsb-status-body { padding: 12px; }
+.adsb-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px; }
+.adsb-metrics > div { background: var(--adsb-raised); border-radius: 8px; padding: 6px 8px; min-width: 0; }
+.adsb-metrics dt, #adsb-status-note, #adsb-online-status { color: var(--adsb-muted); font-size: 13px; }
+.adsb-metrics dd { margin: 1px 0 0; font-size: 19px; font-weight: 700; overflow-wrap: anywhere; }
+.adsb-metrics dd, #adsb-last { font-variant-numeric: tabular-nums; }
+.adsb-recent { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+#adsb-last { font-weight: 700; }
+#adsb-status-note, #adsb-online-status { margin: 4px 0 0; }
+.adsb-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.adsb-online-group { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--adsb-line); }
+.adsb-online-group input { accent-color: var(--adsb-blue); }
+#adsb-source-legend { display: flex; gap: 8px 14px; flex-wrap: wrap; margin: 5px 0 0; font-size: 13px; }
+#adsb-source-legend[hidden] { display: none; }
+#adsb-source-legend b:first-child { color: var(--adsb-blue); }
+#adsb-source-legend b:nth-child(2) { color: var(--adsb-orange); }
+#adsb-online-locate { margin-top: 8px; }
+
+#adsb-status button, #adsb-status a, #adsb-history-dialog button, #adsb-history-dialog input {
+    padding: 5px 9px;
+    border: 1px solid var(--adsb-line);
+    border-radius: 7px;
+    background: var(--adsb-raised);
+    color: var(--adsb-text);
+    font: inherit;
+    text-decoration: none;
+}
+#adsb-status a:visited { color: var(--adsb-text); }
+#adsb-status button:not(:disabled), #adsb-history-dialog button:not(:disabled) { cursor: pointer; }
+#adsb-status :is(button, a):hover, #adsb-history-dialog button:not(:disabled):hover { border-color: var(--adsb-blue); }
+#adsb-status :focus-visible, #adsb-history-dialog :focus-visible { outline: 2px solid var(--adsb-blue); outline-offset: 2px; }
+#adsb-history-dialog button:disabled { color: var(--adsb-muted); opacity: .55; }
+#adsb-history-dialog form button[type="submit"], #adsb-history-open {
+    background: #244a68;
+    border-color: #527fa4;
+}
+#adsb-history-dialog { width: min(820px, 95vw); max-height: 85vh; overflow: auto; border-radius: 15px; padding: 16px; }
+#adsb-history-dialog::backdrop { background: #071221ac; }
+#adsb-history-dialog form, #adsb-history-dialog footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+#adsb-history-dialog form label { display: grid; gap: 4px; color: var(--adsb-muted); }
+#adsb-history-dialog h2 { display: inline; margin: 0; font-size: 19px; }
+#adsb-history-close { float: right; }
+#adsb-history-dialog table { width: 100%; border-collapse: collapse; text-align: left; }
+#adsb-history-dialog th { background: var(--adsb-raised); }
+#adsb-history-dialog th, #adsb-history-dialog td { padding: 8px 6px; border-bottom: 1px solid var(--adsb-line); }
+#adsb-history-dialog code { overflow-wrap: anywhere; color: var(--adsb-blue); }
+
+#header_side .button, #header_top .button, #header_side .svgButton,
+#header_side .sidebar_button {
+    background-color: var(--adsb-panel);
+    border: 1px solid var(--adsb-line);
+    border-radius: 6px;
+    color: var(--adsb-text);
+}
+#header_side .activeButton, #header_top .activeButton { background-color: #235373; border-color: #81b9e1; }
+#header_side .button:hover, #header_top .button:hover { border-color: var(--adsb-blue); }
+#selected_infoblock, #settings_infoblock {
+    box-sizing: border-box;
+    border: 1px solid var(--adsb-line);
+    border-radius: 10px;
+    font-family: var(--adsb-font);
+}
+#sidebar_canvas { font-family: var(--adsb-font); }

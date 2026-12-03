@@ -1,0 +1,6 @@
+/runtime/
+/downloads/
+__pycache__/
+*.log
+*.sqlite
+*.sqlite-*
