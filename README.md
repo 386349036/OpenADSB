@@ -20,6 +20,12 @@ OpenADSB 的地图前端基于 [tar1090](https://github.com/wiedehopf/tar1090) �
 - 橙色飞机来自 [FlightRadarAPI Python SDK](https://github.com/JeanExtreme002/FlightRadarAPI)。安装脚本会安装 SDK，网页按接收站附近范围查询近期航班。图标根据机型代码选择同类轮廓和大小，有航向时会旋转。本项目用于个人实验。在线查询失败时，本机接收和历史记录仍可使用。
 - 历史窗口只查询本机记录器启动后保存的原始报文，可选择时间范围。报文库保存在本机 `runtime/adsb-history.sqlite`。
 
+## 在另一台电脑安装 SDR++
+
+首次在另一台电脑使用时，克隆本仓库。以后运行 `git pull` 同步更新。双击 [`sdr/Start-SDR.cmd`](sdr/Start-SDR.cmd) 可下载并打开 SDR++。安装脚本会准备 V4L 兼容驱动、Zadig 和通用 WFM 配置。
+
+如需在新电脑给接收棒配置 WinUSB，请参阅 [Windows SDR++ 快速安装](sdr/README.md)。
+
 ## 上游项目与许可证
 
 - **地图前端**基于 Matthias Wirth（wiedehopf）维护的 tar1090。本项目增加了中文界面、本机接收状态、历史报文查询、接收控制、在线航班分色及失联倒计时。tar1090 按 **GPL v2 或更高版本**授权。再分发修改后的 tar1090 前端时，须保留上游版权和许可证声明，注明修改，并按 GPL 条款提供对应源码。 [tar1090 许可证](https://github.com/wiedehopf/tar1090/blob/master/LICENSE)

@@ -1,5 +1,6 @@
 /runtime/
 /downloads/
+/sdr/local/
 __pycache__/
 *.log
 *.sqlite
