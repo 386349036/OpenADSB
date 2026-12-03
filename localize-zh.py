@@ -13,7 +13,7 @@ labels.update({
     'Toggle Map (B)rightness': '切换底图亮度（B）',
     'Table: only show aircraft in current (V)iew': '飞机列表仅显示当前地图范围内的目标（V）',
     'Searches on the hex ID, callsign, registration, and type.': '按 ICAO 地址、呼号、注册号或机型查找',
-    'Search by airport code like KATL, ZBAA, or LAX': '输入机场代码定位，例如 ZBAA',
+    'Search by airport code like KATL, ZBAA, or LAX': '输入机场代码定位',
     'Type Desc.:' : '机型说明：',
     'Aircraft Photo': '飞机照片',
     'WGS84 Altitude': '几何高度（WGS84）',
@@ -52,10 +52,10 @@ html=html.replace('</head>','''<style>
     #settings_infoblock .settingsColumn { width: calc(260px * var(--SCALE)); vertical-align: top; }
     #settings_infoblock .settingsText { white-space: normal; overflow-wrap: anywhere; }
   </style>
-  <link rel="stylesheet" href="adsb-interface.css?v=1">
+  <link rel="stylesheet" href="adsb-interface.css?v=5">
   </head>''')
 for name in ('script.js','planeObject.js'):
-    html=html.replace('src="'+name+'"','src="'+name+'?v=zh-cn-5"')
+    html=html.replace('src="'+name+'"','src="'+name+'?v=zh-cn-9"')
 html=html.replace('<!-- MAP_CONTAINER_ANCHOR -->','''<!-- MAP_CONTAINER_ANCHOR -->
         <details id="adsb-status" open>
           <summary><span class="adsb-radar" aria-hidden="true"></span><span>接收状态</span><span id="adsb-status-state" role="status">正在检查</span></summary>
@@ -73,7 +73,8 @@ html=html.replace('<!-- MAP_CONTAINER_ANCHOR -->','''<!-- MAP_CONTAINER_ANCHOR -
             </div>
             <div class="adsb-online-group">
               <label><input id="adsb-online-toggle" type="checkbox" checked> 显示在线民航</label>
-              <p id="adsb-source-legend"><b>● 本机 ADS-B</b><b>● 在线航班</b></p>
+              <p id="adsb-source-legend"><b class="adsb-local-key">本机 ADS-B</b><b class="adsb-online-key">在线民航</b><b class="adsb-military-key">本机军用</b></p>
+              <p class="adsb-altitude-hint">民航填色对应地图下方的高度尺。</p>
               <p id="adsb-online-status" role="status"></p>
               <button id="adsb-online-locate" type="button" hidden>查看在线航班位置</button>
             </div>
@@ -103,8 +104,9 @@ html=html.replace('</body>','''<dialog id="adsb-history-dialog" aria-labelledby=
     </dialog>
     <script src="adsb-status.js?v=1"></script>
     <script src="adsb-history.js?v=1"></script>
-    <script src="adsb-online.js?v=5"></script>
-    <script src="adsb-stale.js?v=1"></script>
+    <script src="adsb-local-aircraft.js?v=5"></script>
+    <script src="adsb-online.js?v=8"></script>
+    <script src="adsb-stale.js?v=3"></script>
   </body>''',1)
 (root/'index.html').write_text(html,encoding='utf-8')
 js=source('script.js')
@@ -163,6 +165,15 @@ for old,new in {"'Alt.'":"'高度'","'Spd.'":"'地速'","'V. Rate('":"'升降率
 js=js[:a]+table+js[b:]
 for old,new in {"'Range rings'":"'距离圈'","'Site position'":"'接收站位置'","'Aircraft trails'":"'飞机航迹'","'Aircraft positions'":"'飞机位置'","'Loading ...'":"'正在加载…'"}.items():
     js=js.replace(old,new)
+circle_begin=js.index('function drawSiteCircle()')
+circle_end=js.index('let calcOutlineFeatures',circle_begin)
+circles=js[circle_begin:circle_end]
+circles=circles.replace("let circleColor = '#000000';","const circleColor = '#7CFC45';")
+circles=circles.replace('        circleColor = i < SiteCirclesColors.length ? SiteCirclesColors[i] : circleColor;\n','')
+circles=circles.replace("fill: new ol.style.Fill({ color: '#000' }),",
+                        "fill: new ol.style.Fill({color: circleColor}),\n"
+                        "                stroke: new ol.style.Stroke({color: '#15361E', width: 2.5}),")
+js=js[:circle_begin]+circles+js[circle_end:]
 icon_start=js.index('    iconLayer = new ol.layer.Vector({')
 icon_end=js.index('    layers.push(iconLayer);',icon_start)
 icon_layer=js[icon_start:icon_end].replace('declutter: false','declutter: true')
@@ -178,7 +189,7 @@ planes=planes.replace('PlaneObject.prototype.updateMarker = function(moved) {','
         return;
     }''',1)
 planes=planes.replace('        this.position   = [lon, lat];','        this.position   = [lon, lat];\n        this.adsbLastReportedPosition = [lon, lat];',1)
-planes=planes.replace('    if (monochromeMarkers) {','    if (window.adsbSourceColors) return hexToHSL("#258DFF");\n    if (monochromeMarkers) {',1)
+planes=planes.replace('    if (monochromeMarkers) {','    if (this.military) return hexToHSL("#582B8C");\n    if (monochromeMarkers) {',1)
 # Keep aircraft symbols visible even when the map drops overlapping text.
 planes=planes.replace('this.markerIcon = new ol.style.Icon({','this.markerIcon = new ol.style.Icon({\n                    declutterMode: "none",')
 planes=planes.replace('this.marker.setStyle(this.markerStyle);','''if (style.text && style.image) {
@@ -188,5 +199,51 @@ planes=planes.replace('this.marker.setStyle(this.markerStyle);','''if (style.tex
         } else {
             this.marker.setStyle(this.markerStyle);
         }''')
+icon_begin=planes.index('PlaneObject.prototype.updateIcon = function() {')
+icon_end=planes.index('PlaneObject.prototype.processTrace',icon_begin)
+icons=planes[icon_begin:icon_end].replace('webgl','nativeWebgl')
+icons=icons.replace('function() {','''function(bitmap) {
+    const nativeWebgl = webgl && !bitmap && !this.military;
+    const markerScale = bitmap ? (bitmap.size / 70) * iconSize : this.scale;
+    const markerWidth = bitmap ? bitmap.size * iconSize : this.shape.w * 0.74 * this.scale;''',1)
+icons=icons.replace('    let labelText = null;', '''    if (bitmap) svgKey = "local-bitmap:" + bitmap.name + ":" + Boolean(this.military) + ":" + (bitmap.color || "");
+    let labelText = null;''',1)
+icons=icons.replace('        if (iconCache[svgKey] == undefined) {','''        if (bitmap) {
+            this.markerIcon = new ol.style.Icon({
+                img: bitmap.image,
+                declutterMode: "none",
+                scale: markerScale,
+                rotation: (Number(this.rotation) || 0) * Math.PI / 180,
+                rotateWithView: true,
+            });
+            this.scaleCache = markerScale;
+            this.rotationCache = Number(this.rotation) || 0;
+        } else if (iconCache[svgKey] == undefined) {''',1)
+icons=icons.replace(" + '!' + this.scale;"," + '!' + markerScale + '!' + Boolean(this.selected);")
+icons=icons.replace('this.shape.w *0.5*0.74*this.scale','markerWidth * 0.5').replace('this.shape.w *-0.3*0.74*this.scale','markerWidth * -0.3')
+icons=icons.replace('if (style.text && style.image) {','''const frame = style.image && window.adsbSourceFrame?.(this, markerWidth, this.selected && !SelectedAllPlanes);
+        if (frame) {
+            const markerStyles = [
+                new ol.style.Style({image: new ol.style.Icon({img: frame, declutterMode: "none"}), zIndex: this.zIndex - 1}),
+                new ol.style.Style({image: style.image, zIndex: this.zIndex}),
+            ];
+            if (style.text) markerStyles.push(new ol.style.Style({text: style.text, zIndex: this.zIndex}));
+            const flag = window.adsbFlagStyle?.(this.icao, markerWidth + 5, this.zIndex + 1);
+            if (flag) markerStyles.push(flag);
+            this.marker.setStyle(markerStyles);
+        } else if (style.text && style.image) {''')
+icons=icons.replace('const iconRotation = this.shape.noRotate ? 0 : this.rotation;', 'const iconRotation = !bitmap && this.shape.noRotate ? 0 : Number(this.rotation) || 0;')
+icons=icons.replace('if (this.scaleCache != this.scale) {\n        this.scaleCache = this.scale;\n        this.markerIcon.setScale(this.scale);','if (this.scaleCache != markerScale) {\n        this.scaleCache = markerScale;\n        this.markerIcon.setScale(markerScale);')
+planes=planes[:icon_begin]+icons+planes[icon_end:]
+marker_begin=planes.index('PlaneObject.prototype.updateMarker = function(moved) {')
+marker_end=planes.index('// return the styling of the lines',marker_begin)
+markers=planes[marker_begin:marker_end]
+marker_anchor='    this.strokeWidth = outlineWidth * ((this.selected && !SelectedAllPlanes && !onlySelected) ? 0.85 : 0.7) / this.baseScale;'
+before, after=markers.split(marker_anchor,1)
+after=after.replace('webgl &&','nativeWebgl &&').replace('!webgl ||','!nativeWebgl ||').replace('if (webgl) {','if (nativeWebgl) {').replace('this.updateIcon();','this.updateIcon(bitmap);')
+markers=before+marker_anchor+'''
+    const bitmap = window.adsbLocalMarker?.(this);
+    const nativeWebgl = webgl && !bitmap && !this.military;
+'''+after
+planes=planes[:marker_begin]+markers+planes[marker_end:]
 (root/'planeObject.js').write_text(planes,encoding='utf-8')
-

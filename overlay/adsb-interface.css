@@ -100,8 +100,18 @@
 .adsb-online-group input { accent-color: var(--adsb-blue); }
 #adsb-source-legend { display: flex; gap: 8px 14px; flex-wrap: wrap; margin: 5px 0 0; font-size: 13px; }
 #adsb-source-legend[hidden] { display: none; }
-#adsb-source-legend b:first-child { color: var(--adsb-blue); }
-#adsb-source-legend b:nth-child(2) { color: var(--adsb-orange); }
+#adsb-source-legend b { display: inline-flex; align-items: center; gap: 5px; color: var(--adsb-text); }
+.adsb-local-key::before, .adsb-online-key::before, .adsb-military-key::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+}
+.adsb-local-key::before { border: 1.5px solid #f1f7ff; border-radius: 50%; }
+.adsb-online-key::before { background: #c7d8e8; clip-path: polygon(50% 0%, 100% 100%, 50% 78%, 0 100%); }
+.adsb-military-key::before { border: 1.5px solid #d5afff; background: #582b8c; transform: rotate(45deg) scale(.8); }
+#adsb-source-legend.adsb-online-hidden .adsb-online-key { display: none; }
+.adsb-altitude-hint { margin: 4px 0 0; color: var(--adsb-muted); font-size: 12px; }
 #adsb-online-locate { margin-top: 8px; }
 
 #adsb-status button, #adsb-status a, #adsb-history-dialog button, #adsb-history-dialog input {

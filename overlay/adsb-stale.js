@@ -19,27 +19,33 @@
 
     function style(plane, seconds) {
         const clock = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-        return [
+        const bitmap = window.adsbLocalMarker?.(plane, true);
+        const offset = bitmap ? Math.round(bitmap.size / 2 + 5) : 17;
+        const styles = [
             new ol.style.Style({
                 image: new ol.style.Icon({
-                    src: aircraftIcon, width: 24, height: 24,
+                    ...(bitmap ? {img: bitmap.image, scale: bitmap.size / 70}
+                        : {src: aircraftIcon, width: 24, height: 24}),
                     rotation: (Number(plane.rotation) || 0) * Math.PI / 180,
                     rotateWithView: true,
                 }),
             }),
             new ol.style.Style({
                 image: new ol.style.Circle({
-                    radius: 13, displacement: [17, 17],
+                    radius: 13, displacement: [offset, offset],
                     fill: new ol.style.Fill({color: '#38434e'}),
                     stroke: new ol.style.Stroke({color: '#ffffff', width: 1.5}),
                 }),
                 text: new ol.style.Text({
-                    text: clock, offsetX: 17, offsetY: -17,
+                    text: clock, offsetX: offset, offsetY: -offset,
                     font: 'bold 10px system-ui, sans-serif',
                     fill: new ol.style.Fill({color: '#ffffff'}),
                 }),
             }),
         ];
+        const flag = window.adsbFlagStyle?.(plane.icao, bitmap?.size || 24, 1, .75);
+        if (flag) styles.push(flag);
+        return styles;
     }
 
     function updateRetained() {
@@ -71,10 +77,11 @@
                 record.feature.getGeometry().setCoordinates(ol.proj.fromLonLat(position));
                 record.position = position;
             }
-            if (record.seconds !== seconds || record.rotation !== plane.rotation) {
+            if (record.seconds !== seconds || record.rotation !== plane.rotation || record.type !== plane.icaoType) {
                 record.feature.setStyle(style(plane, seconds));
                 record.seconds = seconds;
                 record.rotation = plane.rotation;
+                record.type = plane.icaoType;
             }
         }
         for (const [icao, record] of retained) {

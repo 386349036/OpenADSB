@@ -16,8 +16,9 @@ OpenADSB 的地图前端基于 [tar1090](https://github.com/wiedehopf/tar1090) �
 
 ## 数据来源
 
-- 蓝色标记为本机接收目标。连续 15 秒无新报文后，灰色标记在最后已知位置保留 3 分钟。
-- 橙色飞机来自 [FlightRadarAPI Python SDK](https://github.com/JeanExtreme002/FlightRadarAPI)。安装脚本会安装 SDK，网页按接收站附近范围查询近期航班。图标根据机型代码选择同类轮廓和大小，有航向时会旋转。本项目用于个人实验。在线查询失败时，本机接收和历史记录仍可使用。
+- 本机民用 ADS-B 目标带圆环，本机收到的军用标记为紫色菱形框。连续 15 秒无新报文后，灰色标记在最后已知位置保留 3 分钟。
+- 在线航班来自 [FlightRadarAPI Python SDK](https://github.com/JeanExtreme002/FlightRadarAPI)，以无外框的飞机图标显示。在线和本机民用飞机的填色对应高度尺，轮廓和大小随同类机型变化。旗标和两字母代码表示从 ICAO 地址识别的登记国或地区。
+- 本项目用于个人实验。在线查询失败时，本机接收和历史记录仍可使用。
 - 历史窗口只查询本机记录器启动后保存的原始报文，可选择时间范围。报文库保存在本机 `runtime/adsb-history.sqlite`。
 
 ## 在另一台电脑安装 SDR++

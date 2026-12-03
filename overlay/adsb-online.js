@@ -41,10 +41,8 @@
     }
 
     function setEnabled() {
-        window.adsbSourceColors = toggle.checked;
-        legend.hidden = !toggle.checked;
+        legend.classList.toggle('adsb-online-hidden', !toggle.checked);
         layer?.setVisible(toggle.checked);
-        if (typeof refreshFeatures === 'function' && OLMap) refreshFeatures();
         if (!toggle.checked) {
             status.textContent = '在线航班已关闭。';
             locate.hidden = true;
@@ -83,10 +81,10 @@
             const regionalJet = /^(?:CRJ|E1[3479]|E7[057]|E29[05]|F[057]|SU95|AJ27|C909)/.test(type);
             const size = regionalJet ? 20 : silhouette.size;
             feature.setProperties({ aircraftType: type, silhouette: regionalJet ? 'regional-jet' : silhouette.name });
-            feature.setStyle([
+            const styles = [
                 new ol.style.Style({
                     image: new ol.style.Icon({
-                        img: sprites[index],
+                        img: window.adsbAltitudeSprite(sprites[index], a.altitude_ft),
                         scale: size / 70,
                         declutterMode: 'none',
                         rotateWithView: true,
@@ -97,11 +95,14 @@
                     text: new ol.style.Text({
                         text: (a.flight || a.number).trim(), offsetX: size / 2 + 4, offsetY: 6, textAlign: 'left',
                         font: 'bold 12px sans-serif',
-                        fill: new ol.style.Fill({color: '#8B380E'}),
-                        stroke: new ol.style.Stroke({color: '#fff', width: 3}),
+                        fill: new ol.style.Fill({color: '#f5f8ff'}),
+                        stroke: new ol.style.Stroke({color: '#172637', width: 3}),
                     }),
                 }),
-            ]);
+            ];
+            const flag = window.adsbFlagStyle?.(a.hex, size + 5, 1);
+            if (flag) styles.push(flag);
+            feature.setStyle(styles);
             return feature;
         });
         layer.getSource().clear();

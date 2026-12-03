@@ -32,6 +32,7 @@ def fetch_flights(latitude, longitude, *, client=None):
         callsign = str(flight.callsign or "").strip().upper()
         number = str(flight.number or "").strip().upper()
         airline = str(flight.airline_icao or "").strip().upper()
+        altitude = flight.altitude
         aircraft.append({
             "hex": ident,
             "lat": lat,
@@ -42,5 +43,6 @@ def fetch_flights(latitude, longitude, *, client=None):
             "airline_icao": airline,
             "aircraft_type": str(flight.aircraft_code or "").strip().upper(),
             "heading": flight.heading if isinstance(flight.heading, (int, float)) and math.isfinite(flight.heading) else None,
+            "altitude_ft": altitude if isinstance(altitude, (int, float)) and math.isfinite(altitude) else None,
         })
     return aircraft
