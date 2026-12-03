@@ -1,4 +1,4 @@
-# 宁波 ADS-B 飞机地图
+# OpenADSB 飞机地图
 
 OpenADSB 的地图前端基于 [tar1090](https://github.com/wiedehopf/tar1090) 二次开发，使用 [Dump1090 for Windows](https://github.com/gvanem/Dump1090) 接收并解码 1090 MHz ADS-B 报文。
 
@@ -12,12 +12,12 @@ OpenADSB 的地图前端基于 [tar1090](https://github.com/wiedehopf/tar1090) �
 2. 接好 1090 MHz 天线，关闭正在占用接收棒的 SDR 软件。
 3. 双击 `ADSB-Control.cmd`。在控制页点击「启动接收」，然后打开飞机地图。
 
-默认地图中心为宁波鄞州区的近似位置。控制页为 `http://127.0.0.1:8769/control`，地图为 `http://127.0.0.1:8080/index.html`。访问本机地图无需为 Dump1090 放行入站连接。
+接收站位置由使用者自行设置。安装时可通过 `-Latitude` 和 `-Longitude` 同时传入经纬度。未配置经纬度时，仍可接收本机报文，在线航班查询暂不可用。控制页为 `http://127.0.0.1:8769/control`，地图为 `http://127.0.0.1:8080/index.html`。访问本机地图无需为 Dump1090 放行入站连接。
 
 ## 数据来源
 
 - 蓝色标记为本机接收目标。连续 15 秒无新报文后，灰色标记在最后已知位置保留 3 分钟。
-- 橙色标记来自 [adsb.lol](https://github.com/adsblol/api) 公共接口。按航司呼号筛选鄞州周边 100 海里内的近期目标，公网覆盖取决于社区接收站。
+- 橙色标记来自 [adsb.lol](https://github.com/adsblol/api) 公共接口。按航司呼号筛选所配置接收站周边 100 海里内的近期目标，公网覆盖取决于社区接收站。
 - 历史窗口只查询本机记录器启动后保存的原始报文，可选择时间范围。报文库保存在本机 `runtime/adsb-history.sqlite`。
 
 ## 上游项目与许可证

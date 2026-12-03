@@ -76,6 +76,14 @@
         try {
             operators ??= await json('db2/operators.js');
             const payload = await json('http://127.0.0.1:8769/online-aircraft');
+            if (payload.reason === 'station-unconfigured') {
+                lastCount = undefined;
+                lastOnline = [];
+                locate.hidden = true;
+                layer.getSource().clear();
+                if (toggle.checked) status.textContent = '请先配置接收站经纬度，再查询在线航班。';
+                return;
+            }
             if (!payload.ok) throw new Error('Online feed unavailable');
             lastCount = payload.aircraft.length;
             lastOnline = payload.aircraft.filter(a => {

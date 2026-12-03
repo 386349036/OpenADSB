@@ -1,4 +1,12 @@
+param(
+    [ValidateRange(-90, 90)][double]$Latitude,
+    [ValidateRange(-180, 180)][double]$Longitude
+)
+
 $ErrorActionPreference = 'Stop'
+$hasLatitude = $PSBoundParameters.ContainsKey('Latitude')
+$hasLongitude = $PSBoundParameters.ContainsKey('Longitude')
+if ($hasLatitude -ne $hasLongitude) { throw 'Specify Latitude and Longitude together.' }
 $root = $PSScriptRoot
 $runtime = Join-Path $root 'runtime'
 $downloads = Join-Path $root 'downloads'
@@ -42,11 +50,23 @@ if (!(Test-Path -LiteralPath $aircraftCsv)) {
 }
 
 $config = Join-Path $runtime 'dump1090.cfg'
-$settings = (Get-Content -LiteralPath $config -Raw) -replace '(?m)^homepos\s*=.*','homepos = 29.819,121.543' -replace '(?m)^location\s*=.*','location = no'
+$settings = (Get-Content -LiteralPath $config -Raw) -replace '(?m)^location\s*=.*','location = no'
+if ($hasLatitude) {
+    $latitudeText = $Latitude.ToString([Globalization.CultureInfo]::InvariantCulture)
+    $longitudeText = $Longitude.ToString([Globalization.CultureInfo]::InvariantCulture)
+    $settings = $settings -replace '(?m)^homepos\s*=.*',"homepos = $latitudeText,$longitudeText"
+    @{latitude = $Latitude; longitude = $Longitude} | ConvertTo-Json |
+        Set-Content -LiteralPath (Join-Path $runtime 'station.json') -Encoding utf8
+}
 Set-Content -LiteralPath $config -Value $settings -NoNewline
 $map = Join-Path $runtime 'web_root-Tar1090'
 $mapConfig = Join-Path $map 'config.js'
-$mapSettings = (Get-Content -LiteralPath $mapConfig -Raw) -replace '(?m)^//DefaultCenterLat\s*=.*','DefaultCenterLat = 29.819;' -replace '(?m)^//DefaultCenterLon\s*=.*','DefaultCenterLon = 121.543;'
+$mapSettings = Get-Content -LiteralPath $mapConfig -Raw
+if ($hasLatitude) {
+    $mapSettings = $mapSettings -replace '(?m)^[ \t]*(?://[ \t]*)?DefaultCenterLat\s*=.*',"DefaultCenterLat = $latitudeText;" -replace '(?m)^[ \t]*(?://[ \t]*)?DefaultCenterLon\s*=.*',"DefaultCenterLon = $longitudeText;"
+} elseif (!(Test-Path -LiteralPath (Join-Path $runtime 'station.json'))) {
+    $mapSettings = $mapSettings -replace '(?m)^[ \t]*(?://[ \t]*)?DefaultCenterLat\s*=.*','DefaultCenterLat = 0;' -replace '(?m)^[ \t]*(?://[ \t]*)?DefaultCenterLon\s*=.*','DefaultCenterLon = 0;'
+}
 Set-Content -LiteralPath $mapConfig -Value $mapSettings -NoNewline
 Copy-Item -Path (Join-Path $root 'overlay/*') -Destination $map -Recurse -Force
 Copy-Item -Path (Join-Path $root 'adsb-history.py'), (Join-Path $root 'adsb-control.html'), (Join-Path $root 'localize-zh.py') -Destination $runtime

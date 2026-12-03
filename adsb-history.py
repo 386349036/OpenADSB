@@ -22,7 +22,7 @@ control_lock = threading.Lock()
 raw_connected = threading.Event()
 online_lock = threading.Lock()
 online_snapshot = (0, {})
-ONLINE_URL = "https://api.adsb.lol/v2/lat/29.819/lon/121.543/dist/100"
+STATION_CONFIG = Path(__file__).with_name("station.json")
 
 
 def find_receiver(stop=False):
@@ -66,6 +66,15 @@ def control_receiver(action):
 
 def online_traffic():
     global online_snapshot
+    try:
+        station = json.loads(STATION_CONFIG.read_text(encoding="utf-8-sig"))
+        latitude = float(station["latitude"])
+        longitude = float(station["longitude"])
+        if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+            raise ValueError("Invalid station coordinates")
+    except (OSError, ValueError, KeyError, TypeError):
+        return {"ok": False, "reason": "station-unconfigured", "aircraft": []}
+    online_url = f"https://api.adsb.lol/v2/lat/{latitude:g}/lon/{longitude:g}/dist/100"
     with online_lock:
         last_fetch, payload = online_snapshot
         if time.monotonic() - last_fetch < 30:
@@ -73,7 +82,7 @@ def online_traffic():
         try:
             result = subprocess.run(
                 ["pwsh.exe", "-NoProfile", "-NonInteractive", "-Command",
-                 f"(Invoke-WebRequest -ErrorAction Stop -TimeoutSec 8 '{ONLINE_URL}').Content"],
+                 f"(Invoke-WebRequest -ErrorAction Stop -TimeoutSec 8 '{online_url}').Content"],
                 capture_output=True, encoding="utf-8", check=True, timeout=11,
                 creationflags=subprocess.CREATE_NO_WINDOW,
             )
