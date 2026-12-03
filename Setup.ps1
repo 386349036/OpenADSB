@@ -69,7 +69,10 @@ if ($hasLatitude) {
 }
 Set-Content -LiteralPath $mapConfig -Value $mapSettings -NoNewline
 Copy-Item -Path (Join-Path $root 'overlay/*') -Destination $map -Recurse -Force
-Copy-Item -Path (Join-Path $root 'adsb-history.py'), (Join-Path $root 'adsb-control.html'), (Join-Path $root 'localize-zh.py') -Destination $runtime
+Copy-Item -Path (Join-Path $root 'adsb-history.py'), (Join-Path $root 'adsb-control.html'), (Join-Path $root 'localize-zh.py'), (Join-Path $root 'flight_radar_feed.py') -Destination $runtime
+$dependencies = Join-Path $runtime 'sdk-deps'
+& $pythonPath -m pip install --disable-pip-version-check --target $dependencies -r (Join-Path $root 'requirements.txt')
+if ($LASTEXITCODE -ne 0) { throw 'Installing FlightRadarAPI failed.' }
 Push-Location -LiteralPath $runtime
 try {
     & $pythonPath './localize-zh.py'

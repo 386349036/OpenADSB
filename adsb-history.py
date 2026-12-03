@@ -21,8 +21,7 @@ CONTROL_PAGE = Path(__file__).with_name("adsb-control.html")
 control_lock = threading.Lock()
 raw_connected = threading.Event()
 online_lock = threading.Lock()
-online_snapshot = (0, {})
-STATION_CONFIG = Path(__file__).with_name("station.json")
+online_snapshot = (0, None, {})
 
 
 def find_receiver(stop=False):
@@ -67,33 +66,29 @@ def control_receiver(action):
 def online_traffic():
     global online_snapshot
     try:
-        station = json.loads(STATION_CONFIG.read_text(encoding="utf-8-sig"))
-        latitude = float(station["latitude"])
-        longitude = float(station["longitude"])
-        if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        config = DUMP1090.with_suffix(".cfg").read_text(encoding="utf-8-sig")
+        match = re.search(r"(?m)^\s*homepos\s*=\s*([^,\s]+)\s*,\s*([^\s#]+)", config)
+        if not match:
+            raise ValueError("Station coordinates missing")
+        latitude, longitude = map(float, match.groups())
+        if (latitude, longitude) == (-1, -1) or not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
             raise ValueError("Invalid station coordinates")
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError):
         return {"ok": False, "reason": "station-unconfigured", "aircraft": []}
-    online_url = f"https://api.adsb.lol/v2/lat/{latitude:g}/lon/{longitude:g}/dist/100"
+
+    station = (latitude, longitude)
     with online_lock:
-        last_fetch, payload = online_snapshot
-        if time.monotonic() - last_fetch < 30:
+        last_fetch, cached_station, payload = online_snapshot
+        if station == cached_station and time.monotonic() - last_fetch < 30:
             return payload
         try:
-            result = subprocess.run(
-                ["pwsh.exe", "-NoProfile", "-NonInteractive", "-Command",
-                 f"(Invoke-WebRequest -ErrorAction Stop -TimeoutSec 8 '{online_url}').Content"],
-                capture_output=True, encoding="utf-8", check=True, timeout=11,
-                creationflags=subprocess.CREATE_NO_WINDOW,
-            )
-            decoded = json.loads(result.stdout)
-            aircraft = decoded["ac"]
-            if not isinstance(aircraft, list):
-                raise ValueError("Unexpected API response")
-            payload = {"ok": True, "aircraft": aircraft}
-        except (OSError, ValueError, KeyError, subprocess.SubprocessError):
-            payload = {"ok": False, "aircraft": []}
-        online_snapshot = (time.monotonic(), payload)
+            from flight_radar_feed import fetch_flights
+            payload = {"ok": True, "source": "FlightRadarAPI", "aircraft": fetch_flights(*station)}
+        except ImportError:
+            payload = {"ok": False, "reason": "sdk-unavailable", "aircraft": []}
+        except Exception:
+            payload = {"ok": False, "reason": "upstream-unavailable", "aircraft": []}
+        online_snapshot = (time.monotonic(), station, payload)
         return payload
 
 

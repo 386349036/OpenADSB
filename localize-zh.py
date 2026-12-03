@@ -103,7 +103,7 @@ html=html.replace('</body>','''<dialog id="adsb-history-dialog" aria-labelledby=
     </dialog>
     <script src="adsb-status.js?v=1"></script>
     <script src="adsb-history.js?v=1"></script>
-    <script src="adsb-online.js?v=3"></script>
+    <script src="adsb-online.js?v=5"></script>
     <script src="adsb-stale.js?v=1"></script>
   </body>''',1)
 (root/'index.html').write_text(html,encoding='utf-8')

@@ -8,6 +8,37 @@
     let operators;
     let busy = false;
     let lastCount;
+    const silhouettes = [
+        { name: 'turboprop', size: 20 },
+        { name: 'narrowbody', size: 24 },
+        { name: 'widebody', size: 29 },
+        { name: 'very-heavy', size: 34 },
+    ];
+    let sprites;
+
+    function silhouetteIndex(type) {
+        if (/^(?:A38|B74)/.test(type)) return 3;
+        if (/^(?:A3[0135]|B76|B77|B78|DC10|MD11|IL96)/.test(type)) return 2;
+        if (/^(?:AT[457]|DH8|SF34|SB20|JS[34]|B190|E120)/.test(type)) return 0;
+        return 1;
+    }
+
+    async function loadSprites() {
+        const sheet = new Image();
+        sheet.src = 'images/adsb-online-aircraft.png';
+        await sheet.decode();
+        const cellWidth = sheet.naturalWidth / 2;
+        const cellHeight = sheet.naturalHeight / 2;
+        return silhouettes.map((_, index) => {
+            const cell = document.createElement('canvas');
+            cell.width = cell.height = 96;
+            const context = cell.getContext('2d');
+            context.imageSmoothingQuality = 'high';
+            context.drawImage(sheet, index % 2 * cellWidth, Math.floor(index / 2) * cellHeight,
+                cellWidth, cellHeight, 0, 0, cell.width, cell.height);
+            return cell;
+        });
+    }
 
     function setEnabled() {
         window.adsbSourceColors = toggle.checked;
@@ -29,7 +60,7 @@
             const [x, y] = feature.getGeometry().getCoordinates();
             return x >= west && x <= east && y >= south && y <= north;
         }).length;
-        status.textContent = `接口返回 ${lastCount} 个目标 · 可显示 ${features.length} 架在线航班 · 当前画面 ${visible} 架`;
+        status.textContent = `FlightRadarAPI · 返回 ${lastCount} 个目标 · 可显示 ${features.length} 架在线航班 · 当前画面 ${visible} 架`;
         locate.hidden = features.length === 0 || visible === features.length;
     }
 
@@ -46,17 +77,25 @@
             .map(a => String(a.hex).toLowerCase()));
         const features = lastOnline.filter(a => !localIds.has(a.hex.toLowerCase())).map(a => {
             const feature = new ol.Feature(new ol.geom.Point(ol.proj.fromLonLat([a.lon, a.lat])));
+            const type = a.aircraft_type || '';
+            const index = silhouetteIndex(type);
+            const silhouette = silhouettes[index];
+            const regionalJet = /^(?:CRJ|E1[3479]|E7[057]|E29[05]|F[057]|SU95|AJ27|C909)/.test(type);
+            const size = regionalJet ? 20 : silhouette.size;
+            feature.setProperties({ aircraftType: type, silhouette: regionalJet ? 'regional-jet' : silhouette.name });
             feature.setStyle([
                 new ol.style.Style({
-                    image: new ol.style.Circle({
-                        radius: 5, declutterMode: 'none',
-                        fill: new ol.style.Fill({color: '#F37A2A'}),
-                        stroke: new ol.style.Stroke({color: '#733116', width: 1.5}),
+                    image: new ol.style.Icon({
+                        img: sprites[index],
+                        scale: size / 70,
+                        declutterMode: 'none',
+                        rotateWithView: true,
+                        rotation: Number.isFinite(a.heading) ? a.heading * Math.PI / 180 : 0,
                     }),
                 }),
                 new ol.style.Style({
                     text: new ol.style.Text({
-                        text: a.flight.trim(), offsetX: 9, offsetY: 7, textAlign: 'left',
+                        text: (a.flight || a.number).trim(), offsetX: size / 2 + 4, offsetY: 6, textAlign: 'left',
                         font: 'bold 12px sans-serif',
                         fill: new ol.style.Fill({color: '#8B380E'}),
                         stroke: new ol.style.Stroke({color: '#fff', width: 3}),
@@ -74,32 +113,35 @@
         if (!toggle.checked || !layer || busy) return;
         busy = true;
         try {
+            sprites ??= await loadSprites();
             operators ??= await json('db2/operators.js');
             const payload = await json('http://127.0.0.1:8769/online-aircraft');
-            if (payload.reason === 'station-unconfigured') {
-                lastCount = undefined;
-                lastOnline = [];
-                locate.hidden = true;
-                layer.getSource().clear();
-                if (toggle.checked) status.textContent = '请先配置接收站经纬度，再查询在线航班。';
-                return;
+            if (!payload.ok) {
+                const messages = {
+                    'station-unconfigured': '请先配置接收站经纬度。',
+                    'sdk-unavailable': 'FlightRadarAPI 未安装，请重新运行安装脚本。',
+                };
+                throw new Error(messages[payload.reason] || 'FlightRadarAPI 暂未返回数据，本机接收照常显示。');
             }
-            if (!payload.ok) throw new Error('Online feed unavailable');
             lastCount = payload.aircraft.length;
             lastOnline = payload.aircraft.filter(a => {
                 const flight = typeof a.flight === 'string' ? a.flight.trim().toUpperCase() : '';
+                const scheduled = /^[A-Z]{3}$/.test(a.airline_icao || '')
+                    && /^[A-Z0-9]{2}\d/.test(a.number || '');
+                const knownCallsign = /^[A-Z]{3}[0-9]/.test(flight)
+                    && Object.hasOwn(operators, flight.slice(0, 3));
                 return typeof a.hex === 'string' && Number.isFinite(a.lat) && Number.isFinite(a.lon)
                     && Number.isFinite(a.seen_pos) && a.seen_pos < 60
-                    && !(a.dbFlags & 1) && /^[A-Z]{3}[0-9]/.test(flight)
-                    && Object.hasOwn(operators, flight.slice(0, 3));
+                    && (scheduled || knownCallsign);
             });
             if (toggle.checked) await render();
-        } catch {
+        } catch (error) {
             lastCount = undefined;
             locate.hidden = true;
             lastOnline = [];
             layer.getSource().clear();
-            if (toggle.checked) status.textContent = '在线航班接口暂不可用，本机接收照常显示。';
+            if (toggle.checked) status.textContent = error.message.startsWith('FlightRadarAPI') || error.message.startsWith('请先')
+                ? error.message : '在线航班接口暂不可用，本机接收照常显示。';
         } finally {
             busy = false;
         }
@@ -115,7 +157,7 @@
     const ready = setInterval(() => {
         if (!OLMap) return;
         clearInterval(ready);
-        layer = new ol.layer.Vector({source: new ol.source.Vector(), declutter: true, zIndex: 190});
+        layer = new ol.layer.Vector({name: 'adsb-online', source: new ol.source.Vector(), declutter: true, zIndex: 190});
         OLMap.addLayer(layer);
         OLMap.on('moveend', updateViewportStatus);
         setEnabled();
